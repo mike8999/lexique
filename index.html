@@ -74,6 +74,7 @@
   .dlg .btns button { font:inherit; font-weight:800; border-radius:10px; padding:8px 14px; border:2px solid var(--bord); background:#fff; cursor:pointer; }
   .dlg .btns .princ { background:var(--encre); color:#fff; border-color:var(--encre); }
   .zoom img { max-width:95vw; max-height:88vh; border-radius:10px; background:#fff; }
+  .secret { -webkit-text-security:disc; text-security:disc; }
   .piege { position:absolute; left:-9999px; }
   .accueil { max-width:420px; margin:12vh auto 0; text-align:center; }
   .accueil .gros { font-size:3.5rem; }
@@ -153,7 +154,7 @@ function ecranCode(erreur) {
   $('#nav').hidden = true;
   $('#app').innerHTML = `<div class="accueil"><div class="gros">📚</div><h1>Lexique collaboratif</h1>
     <p>Le lexique de la classe, écrit par vous, validé par vous. Tout est anonyme.</p>
-    <label class="t" for="code">Code de la classe</label><input type="text" id="code" autocomplete="off" placeholder="Code donné en cours" autocapitalize="characters">
+    <label class="t" for="code">Code de la classe</label><input type="text" id="code" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" placeholder="Code donné en cours" autocapitalize="characters">
     <p class="erreur" id="err">${esc(erreur || '')}</p><button class="gros-btn" id="go">Entrer</button>
     <p style="margin-top:22px"><button class="btn" id="versProf">Professeur</button></p></div>`;
   const go = async () => {
@@ -345,7 +346,7 @@ async function ecranProf() {
   if (!etat.pin) {
     $('#nav').hidden = !etat.code; if (etat.code) nav();
     $('#app').innerHTML = `<div class="accueil"><div class="gros">🔑</div><h1>Espace professeur</h1>
-      <label class="t" for="pin">PIN professeur</label><input type="password" id="pin" inputmode="numeric" autocomplete="off">
+      <label class="t" for="pin">PIN professeur</label><input type="text" class="secret" id="pin" inputmode="numeric" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false">
       <p class="erreur" id="err"></p><button class="gros-btn" id="go">Entrer</button>
       ${etat.code ? '' : '<p style="margin-top:18px"><button class="btn" id="retour">← Retour</button></p>'}</div>`;
     const go = async () => {
@@ -374,7 +375,7 @@ async function ecranProf() {
       <div id="liste"></div></div>
     <div class="carte"><h2 style="margin:0">⚙️ Réglages</h2>
       <label class="t" for="rCode">Code de classe (actuel : ${esc(etat.codeActuel)})</label><input type="text" id="rCode" value="${esc(etat.codeActuel)}">
-      <label class="t" for="rPin">Nouveau PIN professeur (laisser vide pour garder l'actuel)</label><input type="password" id="rPin" inputmode="numeric" placeholder="4 à 8 chiffres">
+      <label class="t" for="rPin">Nouveau PIN professeur (laisser vide pour garder l'actuel)</label><input type="text" class="secret" id="rPin" inputmode="numeric" placeholder="4 à 8 chiffres" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false">
       <label class="t" for="rCat">Catégories (une par ligne)</label><textarea id="rCat" style="min-height:120px">${esc(etat.config.categories.join('\n'))}</textarea>
       <label class="t" for="rMots">Mots interdits (un par ligne ; accents et majuscules ignorés)</label><textarea id="rMots" style="min-height:120px">${esc(etat.config.mots.join('\n'))}</textarea>
       <p class="erreur" id="rErr"></p><button class="gros-btn" id="rOk">Enregistrer les réglages</button>
