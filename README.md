@@ -1,6 +1,9 @@
 # Lexique collaboratif STI2D
 
-**Appli :** https://mike8999.github.io/lexique/ · espace professeur : https://mike8999.github.io/lexique/?prof
+**Appli (dernière version) :** https://mike8999.github.io/lexique/ · espace professeur : https://mike8999.github.io/lexique/?prof
+
+- ancienne version 1 conservée (menu en bas) : https://mike8999.github.io/lexique/v1/
+- Interface façon Apple : barre de navigation en haut toujours visible (segments), adaptée téléphone, tablette et PC (grille 2 colonnes sur grand écran), mode sombre automatique
 
 - Accès : code de classe (ou lien/QR qui l'inclut) ; espace professeur avec PIN
 - Fiche : terme, catégorie (SIN, EE, ITEC, AC…), définition, image ou schéma (réduite à 1280 px, stockée sur Drive)

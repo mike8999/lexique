@@ -2,96 +2,151 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Lexique collaboratif STI2D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
-  :root { --fond:#f4f1ea; --carte:#fff; --encre:#1f2430; --doux:#6b7080; --bord:#e3ded3; --accent:#2f5fd0; --accent-f:#e6edfb;
-          --plus:#1f9d6b; --plus-f:#e3f5ec; --moins:#d9534f; --moins-f:#fbe7e6; --att:#c98a10; --att-f:#fbf1dc; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; background:var(--fond); color:var(--encre); font-family:Nunito,system-ui,sans-serif; }
-  .app { max-width:860px; margin:0 auto; padding:14px 14px 90px; }
-  header.haut { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  header.haut h1 { font-size:1.4rem; font-weight:900; margin:0; flex:1; }
-  header.haut h1 small { display:block; font-size:.8rem; font-weight:700; color:var(--doux); }
-  .outils { display:flex; gap:6px; }
-  .outils button { font:inherit; font-size:.85rem; font-weight:800; border:2px solid var(--bord); background:#fff; color:var(--encre); border-radius:99px; padding:5px 11px; cursor:pointer; }
-  nav.onglets { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:2px solid var(--bord); display:flex; justify-content:center; z-index:5; }
-  nav.onglets button { flex:1; max-width:215px; font:inherit; font-weight:800; font-size:.85rem; border:0; background:none; color:var(--doux); padding:9px 4px 11px; cursor:pointer; position:relative; }
-  nav.onglets button b { display:block; font-size:1.3rem; }
-  nav.onglets button[aria-current=true] { color:var(--accent); }
-  nav.onglets .pastille { position:absolute; top:4px; left:calc(50% + 8px); background:var(--moins); color:#fff; border-radius:99px; font-size:.7rem; padding:1px 6px; }
-  .carte { background:var(--carte); border:2px solid var(--bord); border-radius:16px; padding:14px; margin:12px 0; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
-  .chip { font:inherit; font-weight:800; font-size:.85rem; border:2px solid var(--bord); background:#fff; color:var(--encre); border-radius:99px; padding:5px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
-  .chip .coche { width:16px; height:16px; border-radius:5px; border:2px solid currentColor; opacity:.4; display:grid; place-items:center; font-size:.7rem; }
-  .chip[aria-pressed=true] { background:var(--accent-f); border-color:var(--accent); color:#1d3f91; }
-  .chip[aria-pressed=true] .coche { opacity:1; background:var(--accent); border-color:var(--accent); color:#fff; }
-  .chip[aria-pressed=true] .coche::after { content:'✓'; }
-  input[type=text], input[type=search], input[type=password], textarea, input[type=url] { width:100%; font:inherit; font-size:1rem; border:2px solid var(--bord); border-radius:12px; padding:10px 12px; background:#fff; color:var(--encre); }
-  textarea { min-height:130px; resize:vertical; }
-  label.t { display:block; font-weight:800; font-size:.85rem; margin:14px 0 5px; }
-  .gros-btn { width:100%; font:inherit; font-weight:900; font-size:1.05rem; border:0; border-radius:14px; padding:14px; background:var(--encre); color:#fff; cursor:pointer; margin-top:14px; }
-  .gros-btn:disabled { opacity:.5; }
-  .btn { font:inherit; font-weight:800; font-size:.85rem; border:2px solid var(--bord); background:#fff; color:var(--encre); border-radius:10px; padding:6px 10px; cursor:pointer; }
-  .btn.rouge { border-color:var(--moins); color:var(--moins); }
-  .btn.vert { border-color:var(--plus); color:var(--plus); }
-  .lettres { display:flex; flex-wrap:wrap; gap:3px; margin:6px 0; }
-  .lettres a { font-weight:900; font-size:.8rem; color:var(--accent); text-decoration:none; padding:2px 6px; border-radius:6px; background:#fff; border:1px solid var(--bord); }
-  .lettres a.vide { color:#c5c0b6; pointer-events:none; }
-  h2.lettre { font-size:1.6rem; font-weight:900; color:var(--accent); margin:18px 0 0; border-bottom:3px solid var(--accent-f); }
-  .fiche h3 { margin:0; font-size:1.2rem; font-weight:900; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .badge { font-size:.72rem; font-weight:800; border-radius:99px; padding:2px 9px; background:var(--accent-f); color:#1d3f91; }
-  .badge.att { background:var(--att-f); color:#8a5d06; } .badge.ok { background:var(--plus-f); color:#0f6b48; } .badge.non { background:var(--moins-f); color:#a3302c; }
-  .def { white-space:pre-wrap; line-height:1.5; margin:8px 0 0; }
-  .fiche img { display:block; max-width:100%; max-height:280px; border-radius:10px; margin:10px 0 0; border:1px solid var(--bord); cursor:zoom-in; background:#fafafa; }
-  .pied { display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:10px; color:var(--doux); font-size:.8rem; flex-wrap:wrap; }
-  .pied span { flex:1; }
-  .votes { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
-  .votes button { font:inherit; font-weight:900; font-size:1.05rem; border-radius:14px; padding:12px; cursor:pointer; border:2px solid; }
-  .votes .pour { background:var(--plus-f); border-color:var(--plus); color:#0f6b48; }
-  .votes .contre { background:var(--moins-f); border-color:var(--moins); color:#a3302c; }
-  .jauge { display:flex; gap:4px; margin-top:8px; }
-  .jauge i { flex:1; height:8px; border-radius:4px; background:var(--bord); }
-  .jauge i.p { background:var(--plus); } .jauge i.c { background:var(--moins); }
+  :root { color-scheme:light dark;
+    --fond:#f2f2f7; --carte:#fff; --carte2:#f2f2f7; --encre:#1c1c1e; --doux:#6e6e73; --bord:rgba(60,60,67,.14); --barre:rgba(242,242,247,.78);
+    --accent:#007aff; --accent-f:rgba(0,122,255,.12); --plus:#248a3d; --plus-v:#34c759; --plus-f:rgba(52,199,89,.15);
+    --moins:#d70015; --moins-v:#ff3b30; --moins-f:rgba(255,59,48,.12); --att:#c93400; --att-f:rgba(255,149,0,.16);
+    --seg:rgba(118,118,128,.12); --seg-on:#fff; --ombre:0 1px 2px rgba(0,0,0,.05),0 2px 10px rgba(0,0,0,.04); --rayon:14px; }
+  @media (prefers-color-scheme: dark) { :root {
+    --fond:#000; --carte:#1c1c1e; --carte2:#2c2c2e; --encre:#f5f5f7; --doux:#98989d; --bord:rgba(84,84,88,.55); --barre:rgba(22,22,24,.78);
+    --accent:#0a84ff; --accent-f:rgba(10,132,255,.2); --plus:#30d158; --plus-v:#30d158; --plus-f:rgba(48,209,88,.18);
+    --moins:#ff453a; --moins-v:#ff453a; --moins-f:rgba(255,69,58,.18); --att:#ff9f0a; --att-f:rgba(255,159,10,.2);
+    --seg:rgba(118,118,128,.24); --seg-on:#48484a; --ombre:none; } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--fond); color:var(--encre); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased; font-size:17px; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; border-radius:10px; }
+
+  /* Barre du haut, toujours visible */
+  header.barre { position:sticky; top:0; z-index:10; background:var(--barre); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:.5px solid var(--bord); padding-top:env(safe-area-inset-top); }
+  .barre .in { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1fr minmax(0,560px) 1fr; align-items:center; gap:12px;
+    padding:10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .marque { cursor:pointer; font-weight:700; font-size:1.05rem; letter-spacing:-.01em; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .marque i { width:28px; height:28px; border-radius:7px; background:linear-gradient(160deg,#5ac8fa,#007aff); display:grid; place-items:center; font-style:normal; font-size:.95rem; }
+  .outils { display:flex; gap:6px; justify-self:end; }
+  .outils button { border:0; background:var(--seg); border-radius:99px; min-height:36px; min-width:36px; padding:0 12px; font-size:.85rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; color:var(--accent); }
+  .outils button svg { width:18px; height:18px; }
+  nav.seg { display:flex; background:var(--seg); border-radius:10px; padding:2px; gap:2px; }
+  nav.seg[hidden] { display:none; }
+  nav.seg button { flex:1; border:0; background:none; border-radius:8px; min-height:36px; padding:0 8px; font-size:.86rem; font-weight:600; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:6px; position:relative; transition:background .2s, box-shadow .2s; white-space:nowrap; }
+  nav.seg button svg { width:17px; height:17px; flex:none; }
+  nav.seg button[aria-current=true] { background:var(--seg-on); box-shadow:0 1px 3px rgba(0,0,0,.14), 0 0 0 .5px rgba(0,0,0,.04); font-weight:700; }
+  nav.seg button[aria-current=true] svg { color:var(--accent); }
+  nav.seg .pastille { background:var(--moins-v); color:#fff; border-radius:99px; font-size:.7rem; font-weight:700; min-width:18px; height:18px; padding:0 5px; display:inline-grid; place-items:center; }
+  @media (max-width:700px) {
+    .barre .in { grid-template-columns:1fr auto; row-gap:8px; padding-top:8px; padding-bottom:8px; }
+    nav.seg { grid-column:1/-1; grid-row:2; }
+    .outils .txt { display:none; } .outils button { padding:0; width:36px; justify-content:center; }
+  }
+  @media (max-width:560px) { nav.seg button { flex-direction:column; gap:2px; font-size:.7rem; min-height:46px; padding:4px 2px; }
+    nav.seg .pastille { position:absolute; top:3px; left:calc(50% + 6px); min-width:16px; height:16px; font-size:.62rem; } }
+
+  .app { max-width:1100px; margin:0 auto; padding:6px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .etroit { max-width:720px; margin:0 auto; }
+  .titre { padding:14px 2px 4px; }
+  .titre h1 { font-size:2.1rem; font-weight:800; letter-spacing:-.025em; margin:0; line-height:1.1; }
+  .titre p { color:var(--doux); margin:4px 0 0; font-size:.95rem; }
+  @media (max-width:700px) { .titre h1 { font-size:1.75rem; } }
+  .carte { background:var(--carte); border-radius:var(--rayon); padding:16px; margin:12px 0; box-shadow:var(--ombre); }
+  .grille { display:grid; grid-template-columns:1fr; gap:12px; margin-top:10px; }
+  .grille .carte { margin:0; }
+  @media (min-width:860px) { .grille { grid-template-columns:1fr 1fr; } }
+  @media (min-width:1280px) { .grille.l3 { grid-template-columns:1fr 1fr 1fr; } }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .chips.defile { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-16px; margin-right:-16px; padding:0 16px; scroll-padding:16px; }
+  .chips.defile::-webkit-scrollbar { display:none; }
+  @media (min-width:700px) { .chips.defile { flex-wrap:wrap; margin-left:0; margin-right:0; padding:0; } }
+  .chip { border:0; background:var(--carte); box-shadow:inset 0 0 0 1px var(--bord); color:var(--encre); border-radius:99px; min-height:36px; padding:0 14px; font-size:.88rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:7px; white-space:nowrap; flex:none; transition:background .15s; }
+  .chip .coche { width:18px; height:18px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--doux); display:grid; place-items:center; font-size:.7rem; color:#fff; flex:none; }
+  .chip[aria-pressed=true] { background:var(--accent-f); box-shadow:inset 0 0 0 1px var(--accent); color:var(--accent); }
+  .chip[aria-pressed=true] .coche { background:var(--accent); box-shadow:none; }
+  .chip[aria-pressed=true] .coche::after { content:'✓'; font-weight:800; }
+
+  input[type=text], input[type=search], textarea { width:100%; font:inherit; font-size:1rem; border:0; box-shadow:inset 0 0 0 1px var(--bord); border-radius:10px; padding:11px 12px; min-height:44px; background:var(--carte); color:var(--encre); -webkit-appearance:none; appearance:none; }
+  input:focus, textarea:focus { outline:none; box-shadow:inset 0 0 0 2px var(--accent); }
+  input[type=search] { background:var(--seg); box-shadow:none; padding-left:38px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:12px center; background-size:18px; }
+  textarea { min-height:140px; resize:vertical; line-height:1.45; }
+  label.t { display:block; font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; color:var(--doux); margin:18px 4px 6px; }
+  .gros-btn { width:100%; font-weight:600; font-size:1.05rem; border:0; border-radius:12px; min-height:50px; padding:12px; background:var(--accent); color:#fff; cursor:pointer; margin-top:18px; transition:opacity .15s, transform .1s; }
+  .gros-btn:active { transform:scale(.98); } .gros-btn:disabled { opacity:.45; }
+  .btn { font-weight:600; font-size:.86rem; border:0; background:var(--accent-f); color:var(--accent); border-radius:99px; min-height:34px; padding:0 13px; cursor:pointer; white-space:nowrap; }
+  .btn:active { opacity:.6; }
+  .btn.rouge { background:var(--moins-f); color:var(--moins); } .btn.vert { background:var(--plus-f); color:var(--plus); } .btn.gris { background:var(--seg); color:var(--encre); }
+
+  .lettres { display:flex; gap:4px; margin:6px 0 2px; overflow-x:auto; scrollbar-width:none; }
+  .lettres::-webkit-scrollbar { display:none; }
+  .lettres a { font-weight:700; font-size:.78rem; color:var(--accent); text-decoration:none; min-width:26px; height:26px; display:grid; place-items:center; border-radius:6px; flex:none; }
+  .lettres a:hover { background:var(--accent-f); } .lettres a.vide { color:var(--doux); opacity:.35; pointer-events:none; }
+  h2.lettre { font-size:1.35rem; font-weight:800; margin:22px 4px 0; scroll-margin-top:130px; }
+  h2.sec { font-size:1.2rem; font-weight:700; margin:28px 4px 0; }
+  .fiche h3 { margin:0; font-size:1.15rem; font-weight:700; display:flex; gap:8px; align-items:center; flex-wrap:wrap; letter-spacing:-.01em; }
+  .badge { font-size:.72rem; font-weight:600; border-radius:6px; padding:3px 8px; background:var(--accent-f); color:var(--accent); }
+  .badge.att { background:var(--att-f); color:var(--att); }
+  .def { white-space:pre-wrap; line-height:1.5; margin:8px 0 0; color:var(--encre); }
+  .fiche img { display:block; max-width:100%; max-height:260px; border-radius:10px; margin:12px 0 0; cursor:zoom-in; background:var(--carte2); }
+  .pied { display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:12px; color:var(--doux); font-size:.8rem; flex-wrap:wrap; }
+  .pied span { flex:1; min-width:140px; }
+  .votes { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .votes button { font-weight:600; font-size:1rem; border-radius:12px; min-height:50px; cursor:pointer; border:0; transition:transform .1s; }
+  .votes button:active { transform:scale(.97); }
+  .votes .pour { background:var(--plus-f); color:var(--plus); } .votes .contre { background:var(--moins-f); color:var(--moins); }
+  .jauge { display:flex; gap:4px; margin-top:12px; }
+  .jauge i { flex:1; height:6px; border-radius:3px; background:var(--seg); }
+  .jauge i.p { background:var(--plus-v); } .jauge i.c { background:var(--moins-v); }
   .compare { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .compare > div { border:2px dashed var(--bord); border-radius:12px; padding:10px; }
-  .compare > div.nouv { border-color:var(--plus); }
-  .compare .lib { font-size:.72rem; font-weight:900; text-transform:uppercase; color:var(--doux); }
+  .compare > div { background:var(--carte2); border-radius:12px; padding:12px; }
+  .compare > div.nouv { background:var(--plus-f); }
+  .compare .lib { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--doux); margin-bottom:4px; }
   @media (max-width:560px) { .compare { grid-template-columns:1fr; } }
-  .vide-msg { text-align:center; color:var(--doux); padding:30px 10px; }
-  .erreur { color:var(--moins); font-weight:800; min-height:1.2em; margin:8px 0 0; font-size:.9rem; }
-  .info { background:var(--accent-f); border-radius:12px; padding:10px 12px; font-size:.9rem; margin:10px 0; }
-  .apercu { position:relative; display:inline-block; margin-top:8px; }
-  .apercu img { max-height:180px; max-width:100%; border-radius:10px; border:1px solid var(--bord); display:block; }
-  .apercu button { position:absolute; top:6px; right:6px; }
-  .modal { position:fixed; inset:0; background:rgba(20,24,32,.6); display:grid; place-items:center; z-index:20; padding:16px; }
-  .dlg { background:#fff; border-radius:18px; padding:18px; width:min(520px,100%); max-height:90vh; overflow:auto; }
-  .dlg h2 { margin:0 0 6px; } .dlg textarea { min-height:100px; }
-  .dlg .btns { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
-  .dlg .btns button { font:inherit; font-weight:800; border-radius:10px; padding:8px 14px; border:2px solid var(--bord); background:#fff; cursor:pointer; }
-  .dlg .btns .princ { background:var(--encre); color:#fff; border-color:var(--encre); }
-  .zoom img { max-width:95vw; max-height:88vh; border-radius:10px; background:#fff; }
-  .secret { -webkit-text-security:disc; text-security:disc; }
+  .vide-msg { text-align:center; color:var(--doux); padding:40px 10px; }
+  .erreur { color:var(--moins); font-weight:600; min-height:1.2em; margin:10px 0 0; font-size:.9rem; }
+  .info { background:var(--accent-f); border-radius:12px; padding:12px 14px; font-size:.92rem; margin:12px 0; line-height:1.45; }
+  .apercu { position:relative; display:inline-block; margin-top:10px; }
+  .apercu img { max-height:200px; max-width:100%; border-radius:10px; display:block; }
+  .apercu button { position:absolute; top:8px; right:8px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.4); display:grid; place-items:center; z-index:20; padding:16px; animation:fondu .2s; }
+  .dlg { background:var(--carte); border-radius:16px; padding:20px; width:min(520px,100%); max-height:90vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.3); animation:monte .25s cubic-bezier(.2,.9,.3,1.1); }
+  .dlg h2 { margin:0 0 6px; font-size:1.25rem; } .dlg p { color:var(--doux); margin:0 0 10px; } .dlg textarea { min-height:110px; }
+  .dlg .btns { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+  .dlg .btns button { font-weight:600; border-radius:10px; min-height:44px; padding:0 16px; border:0; background:var(--seg); cursor:pointer; }
+  .dlg .btns .princ { background:var(--accent); color:#fff; }
+  @keyframes fondu { from { opacity:0; } } @keyframes monte { from { transform:translateY(16px) scale(.98); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+  .zoom img { max-width:95vw; max-height:88vh; border-radius:12px; background:#fff; }
   .piege { position:absolute; left:-9999px; }
-  .accueil { max-width:420px; margin:12vh auto 0; text-align:center; }
-  .accueil .gros { font-size:3.5rem; }
-  .stats { display:flex; gap:8px; flex-wrap:wrap; }
-  .stats div { flex:1; min-width:90px; background:#fff; border:2px solid var(--bord); border-radius:12px; padding:8px; text-align:center; font-size:.8rem; color:var(--doux); }
-  .stats b { display:block; font-size:1.4rem; color:var(--encre); }
-  .qr { text-align:center; } .qr svg { width:240px; height:240px; }
-  .projection { position:fixed; inset:0; background:#fff; z-index:30; display:grid; place-items:center; text-align:center; cursor:pointer; }
+  .secret { -webkit-text-security:disc; text-security:disc; }
+  .accueil { max-width:400px; margin:9vh auto 0; text-align:center; }
+  .accueil .gros { width:84px; height:84px; margin:0 auto 14px; border-radius:20px; background:linear-gradient(160deg,#5ac8fa,#007aff); display:grid; place-items:center; font-size:2.6rem; box-shadow:0 8px 24px rgba(0,122,255,.3); }
+  .accueil.prof .gros { background:linear-gradient(160deg,#ffd60a,#ff9500); box-shadow:0 8px 24px rgba(255,149,0,.3); }
+  .accueil h1 { font-size:1.8rem; font-weight:800; letter-spacing:-.02em; margin:0 0 6px; }
+  .accueil > p { color:var(--doux); line-height:1.45; }
+  .accueil label.t { text-align:left; }
+  .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:12px; }
+  @media (max-width:640px) { .stats { grid-template-columns:repeat(3,1fr); } }
+  .stats div { background:var(--carte); border-radius:12px; padding:10px 6px; text-align:center; font-size:.75rem; color:var(--doux); box-shadow:var(--ombre); }
+  .stats b { display:block; font-size:1.5rem; color:var(--encre); font-weight:700; }
+  .carte h2 { font-size:1.1rem; font-weight:700; margin:0 0 4px; }
+  .qr { text-align:center; } .qr svg { width:220px; height:220px; background:#fff; padding:8px; border-radius:12px; }
+  .projection { position:fixed; inset:0; background:#fff; color:#000; z-index:30; display:grid; place-items:center; text-align:center; cursor:pointer; }
   .projection svg { width:min(70vh,80vw); height:min(70vh,80vw); }
-  .projection p { font-size:2rem; font-weight:900; margin:10px; }
+  .projection p { font-size:2rem; font-weight:800; margin:10px; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(30,30,32,.92); color:#fff; padding:12px 18px; border-radius:14px; font-weight:600; font-size:.95rem; z-index:40; max-width:90vw; text-align:center; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); animation:monte .25s; }
   #impression { display:none; }
   @media print {
-    .app, nav.onglets, .modal { display:none !important; }
-    #impression { display:block; font-family:Nunito,system-ui,sans-serif; color:#000; }
+    header.barre, .app, .modal, .toast { display:none !important; }
+    #impression { display:block; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#000; }
     #impression h1 { font-size:20pt; margin:0 0 4mm; } #impression .sous { font-size:9pt; color:#555; margin-bottom:6mm; }
     #impression .cols { columns:2; column-gap:8mm; }
-    #impression .lt { font-size:16pt; font-weight:900; color:#2f5fd0; border-bottom:2px solid #2f5fd0; margin:4mm 0 2mm; break-after:avoid; }
+    #impression .lt { font-size:16pt; font-weight:800; color:#007aff; border-bottom:2px solid #007aff; margin:4mm 0 2mm; break-after:avoid; }
     #impression .f { break-inside:avoid; margin:0 0 4mm; font-size:10pt; }
     #impression .f b { font-size:11pt; } #impression .f em { font-size:8pt; color:#555; font-style:normal; }
     #impression .f p { margin:1mm 0 0; white-space:pre-wrap; }
@@ -101,14 +156,19 @@
 </style>
 </head>
 <body>
-<div class="app" id="app"></div>
-<nav class="onglets" id="nav" hidden></nav>
+<header class="barre"><div class="in">
+  <div class="marque"><i>📚</i>Lexique</div>
+  <nav class="seg" id="nav" hidden aria-label="Navigation"></nav>
+  <div class="outils"><button id="pdf" title="Version imprimable / PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="txt">PDF</span></button><button id="ideeOpen" title="Boîte à idées"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="txt">Idée</span></button></div>
+</div></header>
+<main class="app" id="app"></main>
 <div id="impression"></div>
 <script>
 // Adresse /exec du serveur Apps Script (voir serveur-apps-script.gs)
 const API = 'https://script.google.com/macros/s/AKfycbwgwlNNoPu_zwbKlNM1mk2jvbFEUTaLsLXaVeFlTeBBcrzuUgUYD0ClFtBq3MZz9n2A/exec';
 const URL_IDEES = 'https://script.google.com/macros/s/AKfycbzkqVckxWUX7U0-N3jYDYBlzo8NrlNsu9Tr5Q6RstTXHZv7_47-BfyLUKTN2evw_HzA/exec';
 
+const ICO = {"livre": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z\"/><path d=\"M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5\"/></svg>", "vote": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 11l2 2 4-4\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/></svg>", "plus": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/></svg>", "cle": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12l9-9M17 6l3 3M15 8l2 2\"/></svg>"};
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const sto = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
@@ -156,7 +216,7 @@ function ecranCode(erreur) {
     <p>Le lexique de la classe, écrit par vous, validé par vous. Tout est anonyme.</p>
     <label class="t" for="code">Code de la classe</label><input type="text" id="code" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" placeholder="Code donné en cours" autocapitalize="characters">
     <p class="erreur" id="err">${esc(erreur || '')}</p><button class="gros-btn" id="go">Entrer</button>
-    <p style="margin-top:22px"><button class="btn" id="versProf">Professeur</button></p></div>`;
+    <p style="margin-top:22px"><button class="btn gris" id="versProf">Espace professeur</button></p></div>`;
   const go = async () => {
     const c = $('#code').value.trim(); if (!c) return;
     etat.code = c; $('#go').disabled = true; $('#err').textContent = 'Vérification…';
@@ -171,14 +231,13 @@ function ecranCode(erreur) {
 /* ---------- Navigation ---------- */
 function nav() {
   const aVoter = etat.fiches.filter(f => f.statut === 'attente' && !f.vote && !f.mienne).length;
-  const o = [['lexique', '📖', 'Lexique'], ['voter', '🗳️', 'À voter'], ['proposer', '➕', 'Proposer'], ['prof', '🔑', 'Prof']];
+  const o = [['lexique', ICO.livre, 'Lexique'], ['voter', ICO.vote, 'À voter'], ['proposer', ICO.plus, 'Proposer'], ['prof', ICO.cle, 'Prof']];
   const n = $('#nav'); n.hidden = false;
-  n.innerHTML = o.map(([k, i, t]) => `<button data-o="${k}" aria-current="${etat.onglet === k}"><b>${i}</b>${t}${k === 'voter' && aVoter ? `<span class="pastille">${aVoter}</span>` : ''}</button>`).join('');
-  n.onclick = e => { const b = e.target.closest('button'); if (!b) return; etat.onglet = b.dataset.o; if (b.dataset.o === 'proposer' && !etat.modif) etat.image = null; afficher(true); };
+  n.innerHTML = o.map(([k, i, t]) => `<button data-o="${k}" aria-current="${etat.onglet === k}">${i}<span>${t}</span>${k === 'voter' && aVoter ? `<span class="pastille">${aVoter}</span>` : ''}</button>`).join('');
+  n.onclick = e => { const b = e.target.closest('button'); if (!b) return; etat.onglet = b.dataset.o; if (b.dataset.o === 'proposer' && !etat.modif) etat.image = null; scrollTo(0, 0); afficher(true); };
 }
-function entete(sous) {
-  return `<header class="haut"><h1>📚 Lexique collaboratif<small>${esc(sous)}</small></h1><div class="outils">
-    <button id="pdf" title="Version imprimable / PDF">🖨️ PDF</button><button id="ideeOpen" title="Boîte à idées">💡</button></div></header>`;
+function entete(titre, sous) {
+  return `<div class="titre"><h1>${esc(titre)}</h1><p>${esc(sous)}</p></div>`;
 }
 async function afficher(rafraichir) {
   $('#app').onclick = null;
@@ -190,7 +249,6 @@ async function afficher(rafraichir) {
   }
   nav();
   ({ lexique: ecranLexique, voter: ecranVoter, proposer: ecranProposer })[etat.onglet]();
-  $('#pdf').onclick = imprimer;
 }
 
 /* ---------- Lexique ---------- */
@@ -204,9 +262,9 @@ function carteFiche(f, actions) {
 }
 function ecranLexique() {
   const valides = etat.fiches.filter(f => f.statut === 'validee').sort(tri);
-  $('#app').innerHTML = entete(valides.length + ' terme' + (valides.length > 1 ? 's' : '') + ' validé' + (valides.length > 1 ? 's' : '') + ' par la classe') +
-    `<input type="search" id="rech" placeholder="🔎 Chercher un terme ou un mot de la définition…" value="${esc(etat.recherche)}" style="margin-top:12px">
-    <div class="chips" id="cats">${etat.config.categories.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${etat.cat.has(c)}"><span class="coche"></span>${esc(c)}</button>`).join('')}</div>
+  $('#app').innerHTML = entete('Lexique', valides.length + ' terme' + (valides.length > 1 ? 's' : '') + ' validé' + (valides.length > 1 ? 's' : '') + ' par la classe') +
+    `<input type="search" id="rech" placeholder="Chercher un terme ou un mot de la définition…" value="${esc(etat.recherche)}" style="margin-top:12px">
+    <div class="chips defile" id="cats">${etat.config.categories.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${etat.cat.has(c)}"><span class="coche"></span>${esc(c)}</button>`).join('')}</div>
     <div class="lettres" id="lettres"></div><div id="liste"></div>`;
   const dessiner = () => {
     const r = norme(etat.recherche.trim());
@@ -214,7 +272,7 @@ function ecranLexique() {
     const groupes = {}; l.forEach(f => (groupes[lettreDe(f.terme)] = groupes[lettreDe(f.terme)] || []).push(f));
     $('#lettres').innerHTML = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => `<a href="#L-${c}" class="${groupes[c] ? '' : 'vide'}">${c}</a>`).join('');
     $('#liste').innerHTML = l.length ? Object.keys(groupes).sort().map(c => `<h2 class="lettre" id="L-${c}">${c}</h2>` +
-      groupes[c].map(f => carteFiche(f, `<div class="pied"><span>Mis à jour le ${esc(String(f.maj).slice(0, 10).split('-').reverse().join('/'))}</span><button class="btn" data-modif="${esc(f.id)}">✏️ Proposer une modification</button></div>`)).join('')).join('')
+      '<div class="grille">' + groupes[c].map(f => carteFiche(f, `<div class="pied"><span>Mis à jour le ${esc(String(f.maj).slice(0, 10).split('-').reverse().join('/'))}</span><button class="btn" data-modif="${esc(f.id)}">Proposer une modification</button></div>`)).join('') + '</div>').join('')
       : `<p class="vide-msg">${valides.length ? 'Aucun terme ne correspond.' : 'Le lexique est vide pour l\'instant.<br>Propose le premier terme avec ➕ !'}</p>`;
   };
   dessiner();
@@ -253,12 +311,12 @@ function ecranVoter() {
   const carte = (f, boutons) => { const { orig, corps } = rendu(f);
     return `<article class="carte"><span class="badge ${orig ? '' : 'att'}">${orig ? '✏️ Modification' : '🆕 Nouveau terme'}</span>
       <div style="margin-top:8px">${corps}</div>${jauge(f)}<div class="pied"><span>👍 ${f.pour} · 👎 ${f.contre} — publié dès ${etat.regle.pour} « pour », rejeté dès ${etat.regle.votes - etat.regle.pour + 1} « contre »</span></div>${boutons || ''}</article>`; };
-  $('#app').innerHTML = entete('Vote anonyme : une voix par appareil') +
+  $('#app').innerHTML = '<div class="etroit">' + entete('À voter', 'Vote anonyme : une voix par appareil') +
     `<div class="info">Vérifie que la définition est <b>juste</b>, <b>claire</b> et <b>sans faute grave</b>. Une proposition est publiée quand ${etat.regle.pour} élèves sur ${etat.regle.votes} votent « pour ».</div>
     ${aVoter.length ? aVoter.map(f => carte(f, `<div class="votes" data-id="${esc(f.id)}"><button class="pour" data-v="pour">👍 Pour</button><button class="contre" data-v="contre">👎 Contre</button></div><p class="erreur" id="e-${esc(f.id)}"></p>`)).join('')
       : '<p class="vide-msg">🎉 Rien à voter pour l\'instant.</p>'}
-    ${miennes.length ? `<h2 style="margin-top:26px">Mes propositions en attente</h2>${miennes.map(f => carte(f)).join('')}` : ''}
-    ${faits.length ? `<h2 style="margin-top:26px">Déjà votées par moi</h2>${faits.map(f => carte(f)).join('')}` : ''}`;
+    ${miennes.length ? `<h2 class="sec">Mes propositions en attente</h2>${miennes.map(f => carte(f)).join('')}` : ''}
+    ${faits.length ? `<h2 class="sec">Déjà votées par moi</h2>${faits.map(f => carte(f)).join('')}` : ''}`;
   $('#app').onclick = async e => {
     const b = e.target.closest('.votes button'); if (!b) { if (e.target.tagName === 'IMG') zoom(e.target.src); return; }
     const id = b.parentNode.dataset.id; b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true);
@@ -273,7 +331,7 @@ function ecranVoter() {
 }
 function toast(t) {
   const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:90vw;text-align:center';
+  d.className = 'toast'; d.setAttribute('role', 'status');
   d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200);
 }
 
@@ -284,7 +342,7 @@ const motInterdit = texte => { const t = ' ' + normeMot(texte) + ' ', serre = t.
 function ecranProposer() {
   const m = etat.modif;
   if (!etat.catProp && m) etat.catProp = m.categorie;
-  $('#app').innerHTML = entete(m ? 'Améliorer une fiche existante' : 'Ajouter un terme au lexique') +
+  $('#app').innerHTML = '<div class="etroit">' + entete(m ? 'Modifier' : 'Proposer', m ? 'Améliorer une fiche existante' : 'Ajouter un terme au lexique') +
     (m ? `<div class="info">✏️ Tu proposes une modification de <b>${esc(m.terme)}</b>. Elle remplacera la fiche actuelle si la classe la valide. <button class="btn" id="annulerModif">Annuler</button></div>` : '') +
     `<div class="carte"><label class="t" for="terme">Terme</label><input type="text" id="terme" maxlength="80" value="${esc(m ? m.terme : sto.get('lexique-brouillon-terme') || '')}" placeholder="ex. Condensateur">
     <label class="t">Catégorie</label><div class="chips" id="catP">${etat.config.categories.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${etat.catProp === c}"><span class="coche"></span>${esc(c)}</button>`).join('')}</div>
@@ -345,10 +403,10 @@ function reduire(fichier) {
 async function ecranProf() {
   if (!etat.pin) {
     $('#nav').hidden = !etat.code; if (etat.code) nav();
-    $('#app').innerHTML = `<div class="accueil"><div class="gros">🔑</div><h1>Espace professeur</h1>
+    $('#app').innerHTML = `<div class="accueil prof"><div class="gros">🔑</div><h1>Espace professeur</h1>
       <label class="t" for="pin">PIN professeur</label><input type="text" class="secret" id="pin" inputmode="numeric" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false">
       <p class="erreur" id="err"></p><button class="gros-btn" id="go">Entrer</button>
-      ${etat.code ? '' : '<p style="margin-top:18px"><button class="btn" id="retour">← Retour</button></p>'}</div>`;
+      ${etat.code ? '' : '<p style="margin-top:18px"><button class="btn gris" id="retour">← Retour</button></p>'}</div>`;
     const go = async () => {
       etat.pin = $('#pin').value.trim(); $('#go').disabled = true; $('#err').textContent = 'Vérification…';
       try { await charger(true); ses.set('lexique-pin', etat.pin); ecranProf(); }
@@ -364,7 +422,7 @@ async function ecranProf() {
   const nb = s => toutes.filter(f => f.statut === s).length;
   const statuts = [['attente', 'En vote'], ['validee', 'Publiées'], ['rejetee', 'Rejetées'], ['masquee', 'Masquées'], ['integree', 'Modifs intégrées']];
   const lien = (avecCode) => location.origin + location.pathname + (avecCode ? '?code=' + encodeURIComponent(etat.codeActuel) : '');
-  $('#app').innerHTML = entete('Espace professeur') +
+  $('#app').innerHTML = '<div class="etroit">' + entete('Professeur', 'Modération, partage et réglages') +
     `<div class="stats">${statuts.map(([s, t]) => `<div><b>${nb(s)}</b>${t}</div>`).join('')}</div>
     <div class="carte"><h2 style="margin:0">📲 Partager le lexique</h2>
       <div class="chips"><button class="chip" id="avecCode" aria-pressed="false"><span class="coche"></span>Inclure le code de classe dans le lien (accès direct)</button></div>
@@ -433,7 +491,6 @@ async function ecranProf() {
     } catch (x) { $('#rErr').textContent = msgErr(x); e.target.disabled = false; }
   };
   $('#sortir').onclick = () => { etat.pin = ''; ses.del('lexique-pin'); etat.onglet = 'lexique'; etat.charge = false; afficher(); };
-  $('#pdf').onclick = imprimer;
 }
 function corriger(f) {
   const b = document.createElement('div'); b.className = 'modal';
@@ -498,6 +555,8 @@ document.addEventListener('click', e => {
   setTimeout(() => t.focus(), 0);
 });
 
+$('#pdf').onclick = imprimer;
+$('.marque').onclick = () => { if (etat.code) { etat.onglet = 'lexique'; afficher(); } };
 if (q.has('prof')) etat.onglet = 'prof';
 afficher();
 </script>
