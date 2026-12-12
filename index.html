@@ -90,6 +90,10 @@
   h2.sec { font-size:1.2rem; font-weight:700; margin:28px 4px 0; }
   .fiche h3 { margin:0; font-size:1.15rem; font-weight:700; display:flex; gap:8px; align-items:center; flex-wrap:wrap; letter-spacing:-.01em; }
   .badge { font-size:.72rem; font-weight:600; border-radius:6px; padding:3px 8px; background:var(--accent-f); color:var(--accent); }
+  .badge.rival { background:rgba(175,82,222,.14); color:#af52de; }
+  .raisons { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; font-size:.8rem; color:var(--doux); }
+  .raisons em { font-style:normal; font-weight:600; background:var(--moins-f); color:var(--moins); border-radius:6px; padding:3px 8px; }
+  .dlg .btns .princ.rouge { background:var(--moins-v); }
   .badge.att { background:var(--att-f); color:var(--att); }
   .def { white-space:pre-wrap; line-height:1.5; margin:8px 0 0; color:var(--encre); }
   .fiche img { display:block; max-width:100%; max-height:260px; border-radius:10px; margin:12px 0 0; cursor:zoom-in; background:var(--carte2); }
@@ -109,6 +113,7 @@
   @media (max-width:560px) { .compare { grid-template-columns:1fr; } }
   .vide-msg { text-align:center; color:var(--doux); padding:40px 10px; }
   .erreur { color:var(--moins); font-weight:600; min-height:1.2em; margin:10px 0 0; font-size:.9rem; }
+  .erreur:empty { display:none; } .dlg p.erreur { color:var(--moins); }
   .info { background:var(--accent-f); border-radius:12px; padding:12px 14px; font-size:.92rem; margin:12px 0; line-height:1.45; }
   .apercu { position:relative; display:inline-block; margin-top:10px; }
   .apercu img { max-height:200px; max-width:100%; border-radius:10px; display:block; }
@@ -132,6 +137,7 @@
   .accueil label.t { text-align:left; }
   .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:12px; }
   @media (max-width:640px) { .stats { grid-template-columns:repeat(3,1fr); } }
+  .stats { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); }
   .stats div { background:var(--carte); border-radius:12px; padding:10px 6px; text-align:center; font-size:.75rem; color:var(--doux); box-shadow:var(--ombre); }
   .stats b { display:block; font-size:1.5rem; color:var(--encre); font-weight:700; }
   .carte h2 { font-size:1.1rem; font-weight:700; margin:0 0 4px; }
@@ -185,7 +191,7 @@ const q = new URLSearchParams(location.search);
 if (q.get('code')) { sto.set('lexique-code', q.get('code')); }
 const etat = { code: sto.get('lexique-code') || '', pin: ses.get('lexique-pin') || '', onglet: 'lexique', fiches: [], config: { categories: [], mots: [] },
   regle: { votes: 5, pour: 4 }, cat: new Set(), recherche: '', modif: null, image: null, retirerImage: false, catProp: '',
-  profFiltre: 'attente', codeActuel: '', charge: false };
+  profFiltre: 'attente', rivale: null, raisonsLib: { fausse: 'Définition fausse', floue: 'Pas claire', fautes: 'Fautes', incomplete: 'Incomplète', doublon: 'Doublon', image: 'Image inadaptée' }, codeActuel: '', charge: false };
 
 async function appel(corps) {
   if (API.startsWith('COLLER')) throw new Error('Serveur pas encore installé : colle l\'adresse /exec dans index.html (constante API).');
@@ -203,7 +209,7 @@ const msgErr = x => x.message === 'Failed to fetch' ? 'Pas de connexion : réess
 async function charger(prof) {
   const j = await appel(prof ? { action: 'liste', pin: etat.pin } : { action: 'liste' });
   etat.fiches = prof ? j.fiches.filter(f => f.statut === 'validee' || f.statut === 'attente') : j.fiches;
-  etat.config = j.config; etat.regle = j.regle;
+  etat.config = j.config; etat.regle = j.regle; if (j.raisons) etat.raisonsLib = j.raisons;
   if (prof) etat.codeActuel = j.code;
   etat.charge = true;
   return j;
@@ -234,7 +240,7 @@ function nav() {
   const o = [['lexique', ICO.livre, 'Lexique'], ['voter', ICO.vote, 'À voter'], ['proposer', ICO.plus, 'Proposer'], ['prof', ICO.cle, 'Prof']];
   const n = $('#nav'); n.hidden = false;
   n.innerHTML = o.map(([k, i, t]) => `<button data-o="${k}" aria-current="${etat.onglet === k}">${i}<span>${t}</span>${k === 'voter' && aVoter ? `<span class="pastille">${aVoter}</span>` : ''}</button>`).join('');
-  n.onclick = e => { const b = e.target.closest('button'); if (!b) return; etat.onglet = b.dataset.o; if (b.dataset.o === 'proposer' && !etat.modif) etat.image = null; scrollTo(0, 0); afficher(true); };
+  n.onclick = e => { const b = e.target.closest('button'); if (!b) return; etat.onglet = b.dataset.o; etat.modif = null; etat.rivale = null; etat.catProp = ''; etat.image = null; etat.retirerImage = false; scrollTo(0, 0); afficher(true); };
 }
 function entete(titre, sous) {
   return `<div class="titre"><h1>${esc(titre)}</h1><p>${esc(sous)}</p></div>`;
@@ -300,7 +306,8 @@ function bloc(f, lib, cls) {
     ${f.image ? `<img src="${esc(f.image)}" alt="" loading="lazy">` : ''}<p class="def">${esc(f.definition)}</p></div>`;
 }
 function ecranVoter() {
-  const att = etat.fiches.filter(f => f.statut === 'attente');
+  const att = etat.fiches.filter(f => f.statut === 'attente').sort((a, b) => (a.groupe || a.id).localeCompare(b.groupe || b.id) || String(a.cree).localeCompare(String(b.cree)));
+  const nbGroupe = {}; att.forEach(f => { const g = f.groupe || f.id; nbGroupe[g] = (nbGroupe[g] || 0) + 1; });
   const aVoter = att.filter(f => !f.vote && !f.mienne), faits = att.filter(f => f.vote), miennes = att.filter(f => f.mienne);
   const rendu = f => {
     const orig = f.type === 'modif' && etat.fiches.find(x => x.id === f.cible);
@@ -308,9 +315,12 @@ function ecranVoter() {
       : `<div class="fiche"><h3>${esc(f.terme)} <span class="badge">${esc(f.categorie)}</span></h3>${f.image ? `<img src="${esc(f.image)}" alt="" loading="lazy">` : ''}<p class="def">${esc(f.definition)}</p></div>`;
     return { orig, corps };
   };
-  const carte = (f, boutons) => { const { orig, corps } = rendu(f);
-    return `<article class="carte"><span class="badge ${orig ? '' : 'att'}">${orig ? '✏️ Modification' : '🆕 Nouveau terme'}</span>
-      <div style="margin-top:8px">${corps}</div>${jauge(f)}<div class="pied"><span>👍 ${f.pour} · 👎 ${f.contre} — publié dès ${etat.regle.pour} « pour », rejeté dès ${etat.regle.votes - etat.regle.pour + 1} « contre »</span></div>${boutons || ''}</article>`; };
+  const raisons = f => { const r = f.raisons || {}, k = Object.keys(r);
+    return k.length ? `<div class="raisons"><span>Raisons des « contre » :</span>${k.map(x => `<em>${esc(etat.raisonsLib[x] || x)}${r[x] > 1 ? ' ×' + r[x] : ''}</em>`).join('')}</div>` : ''; };
+  const carte = (f, boutons) => { const { orig, corps } = rendu(f), n = nbGroupe[f.groupe || f.id] || 1;
+    return `<article class="carte"><div class="chips" style="margin:0"><span class="badge ${orig ? '' : 'att'}">${orig ? '✏️ Modification' : '🆕 Nouveau terme'}</span>${n > 1 ? `<span class="badge rival">⚖️ ${n} versions en concurrence</span>` : ''}</div>
+      <div style="margin-top:8px">${corps}</div>${jauge(f)}<div class="pied"><span>👍 ${f.pour} · 👎 ${f.contre} — publié dès ${etat.regle.pour} « pour », rejeté dès ${etat.regle.votes - etat.regle.pour + 1} « contre »</span></div>
+      ${raisons(f)}${boutons || ''}${f.mienne ? '' : `<div class="pied"><button class="btn gris" data-rivale="${esc(f.id)}">✍️ Proposer une meilleure version</button></div>`}</article>`; };
   $('#app').innerHTML = '<div class="etroit">' + entete('À voter', 'Vote anonyme : une voix par appareil') +
     `<div class="info">Vérifie que la définition est <b>juste</b>, <b>claire</b> et <b>sans faute grave</b>. Une proposition est publiée quand ${etat.regle.pour} élèves sur ${etat.regle.votes} votent « pour ».</div>
     ${aVoter.length ? aVoter.map(f => carte(f, `<div class="votes" data-id="${esc(f.id)}"><button class="pour" data-v="pour">👍 Pour</button><button class="contre" data-v="contre">👎 Contre</button></div><p class="erreur" id="e-${esc(f.id)}"></p>`)).join('')
@@ -318,16 +328,40 @@ function ecranVoter() {
     ${miennes.length ? `<h2 class="sec">Mes propositions en attente</h2>${miennes.map(f => carte(f)).join('')}` : ''}
     ${faits.length ? `<h2 class="sec">Déjà votées par moi</h2>${faits.map(f => carte(f)).join('')}` : ''}`;
   $('#app').onclick = async e => {
+    const rv = e.target.closest('[data-rivale]');
+    if (rv) { etat.rivale = etat.fiches.find(f => f.id === rv.dataset.rivale); etat.modif = null; etat.image = null; etat.retirerImage = false; etat.catProp = etat.rivale.categorie; etat.onglet = 'proposer'; scrollTo(0, 0); afficher(); return; }
     const b = e.target.closest('.votes button'); if (!b) { if (e.target.tagName === 'IMG') zoom(e.target.src); return; }
-    const id = b.parentNode.dataset.id; b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true);
+    const id = b.parentNode.dataset.id;
+    let raisonsChoisies = [];
+    if (b.dataset.v === 'contre') { raisonsChoisies = await demanderRaisons(); if (!raisonsChoisies) return; }
+    b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true);
     try {
-      const r = await appel({ action: 'voter', id, valeur: b.dataset.v });
+      const r = await appel({ action: 'voter', id, valeur: b.dataset.v, raisons: raisonsChoisies });
       const f = etat.fiches.find(x => x.id === id); Object.assign(f, { vote: true, pour: r.pour, contre: r.contre, statut: r.statut });
       if (r.statut === 'validee' || r.statut === 'integree') toast('✅ Ton vote a fait publier la fiche !');
       else if (r.statut === 'rejetee') toast('Proposition rejetée par la classe.');
       afficher(true);
     } catch (x) { $('#e-' + id).textContent = msgErr(x); b.parentNode.querySelectorAll('button').forEach(x => x.disabled = false); }
   };
+}
+// Fenêtre « Pourquoi contre ? » : raisons à cocher (au moins une)
+function demanderRaisons() {
+  return new Promise(fin => {
+    const b = document.createElement('div'); b.className = 'modal';
+    b.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><h2>Pourquoi « contre » ?</h2><p>Coche ce qui ne va pas. C'est anonyme et ça aide à écrire une meilleure version.</p>
+      <div class="chips" id="rz">${Object.entries(etat.raisonsLib).map(([k, t]) => `<button class="chip" data-k="${k}" aria-pressed="false"><span class="coche"></span>${esc(t)}</button>`).join('')}</div>
+      <p class="erreur" id="rzE"></p><div class="btns"><button id="rzX">Annuler</button><button class="princ rouge" id="rzOk">👎 Voter contre</button></div></div>`;
+    document.body.appendChild(b);
+    const fermer = v => { b.remove(); fin(v); };
+    b.querySelector('#rz').onclick = e => { const c = e.target.closest('.chip'); if (c) c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); };
+    b.querySelector('#rzX').onclick = () => fermer(null);
+    b.onclick = e => { if (e.target === b) fermer(null); };
+    b.querySelector('#rzOk').onclick = () => {
+      const k = [...b.querySelectorAll('#rz .chip[aria-pressed=true]')].map(c => c.dataset.k);
+      if (!k.length) { b.querySelector('#rzE').textContent = 'Coche au moins une raison.'; return; }
+      fermer(k);
+    };
+  });
 }
 function toast(t) {
   const d = document.createElement('div');
@@ -340,10 +374,11 @@ const normeMot = s => norme(s).replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace
 const motInterdit = texte => { const t = ' ' + normeMot(texte) + ' ', serre = t.replace(/(\w) (?=\w )/g, '$1');
   return etat.config.mots.some(m => { const n = normeMot(m); return n && (t.includes(' ' + n + ' ') || (n.length > 4 && serre.includes(n))); }); };
 function ecranProposer() {
-  const m = etat.modif;
+  const rv = etat.rivale, m = etat.modif || rv;
   if (!etat.catProp && m) etat.catProp = m.categorie;
-  $('#app').innerHTML = '<div class="etroit">' + entete(m ? 'Modifier' : 'Proposer', m ? 'Améliorer une fiche existante' : 'Ajouter un terme au lexique') +
-    (m ? `<div class="info">✏️ Tu proposes une modification de <b>${esc(m.terme)}</b>. Elle remplacera la fiche actuelle si la classe la valide. <button class="btn" id="annulerModif">Annuler</button></div>` : '') +
+  $('#app').innerHTML = '<div class="etroit">' + entete(rv ? 'Meilleure version' : m ? 'Modifier' : 'Proposer', rv ? 'Corriger une proposition encore au vote' : m ? 'Améliorer une fiche existante' : 'Ajouter un terme au lexique') +
+    (rv ? `<div class="info">✍️ Tu proposes une meilleure version de <b>${esc(rv.terme)}</b>. Les versions seront votées côte à côte : la première qui obtient ${etat.regle.pour} « pour » est publiée, les autres sont retirées. <button class="btn" id="annulerModif">Annuler</button></div>`
+      : m ? `<div class="info">✏️ Tu proposes une modification de <b>${esc(m.terme)}</b>. Elle remplacera la fiche actuelle si la classe la valide. <button class="btn" id="annulerModif">Annuler</button></div>` : '') +
     `<div class="carte"><label class="t" for="terme">Terme</label><input type="text" id="terme" maxlength="80" value="${esc(m ? m.terme : sto.get('lexique-brouillon-terme') || '')}" placeholder="ex. Condensateur">
     <label class="t">Catégorie</label><div class="chips" id="catP">${etat.config.categories.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${etat.catProp === c}"><span class="coche"></span>${esc(c)}</button>`).join('')}</div>
     <label class="t" for="def">Définition</label><textarea id="def" maxlength="2000" placeholder="Explique avec tes mots, comme à un camarade. Tu peux ajouter un exemple, une formule, une unité…">${esc(m ? m.definition : sto.get('lexique-brouillon-def') || '')}</textarea>
@@ -360,7 +395,7 @@ function ecranProposer() {
   };
   apercu();
   if (!m) { $('#terme').oninput = e => sto.set('lexique-brouillon-terme', e.target.value); $('#def').oninput = e => sto.set('lexique-brouillon-def', e.target.value); }
-  if (m) $('#annulerModif').onclick = () => { etat.modif = null; etat.catProp = ''; etat.image = null; etat.onglet = 'lexique'; afficher(); };
+  if (m) $('#annulerModif').onclick = () => { etat.onglet = rv ? 'voter' : 'lexique'; etat.modif = null; etat.rivale = null; etat.catProp = ''; etat.image = null; afficher(); };
   $('#catP').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; etat.catProp = b.dataset.c; $('#catP').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); };
   $('#choisirImg').onclick = () => $('#img').click();
   $('#img').onchange = async e => {
@@ -377,10 +412,10 @@ function ecranProposer() {
       return err.textContent = 'Tu n\'as rien changé.';
     e.target.disabled = true; err.style.color = ''; err.textContent = etat.image ? 'Envoi de l\'image…' : 'Envoi…';
     try {
-      await appel({ action: 'proposer', terme, definition, categorie: etat.catProp, image: etat.image || '', cible: m ? m.id : '',
+      await appel({ action: 'proposer', terme, definition, categorie: etat.catProp, image: etat.image || '', cible: etat.modif ? etat.modif.id : '', rivale: rv ? rv.id : '',
         retirerImage: etat.retirerImage, site: $('#site').value });
       sto.del('lexique-brouillon-terme'); sto.del('lexique-brouillon-def');
-      etat.modif = null; etat.image = null; etat.catProp = ''; etat.retirerImage = false;
+      etat.modif = null; etat.rivale = null; etat.image = null; etat.catProp = ''; etat.retirerImage = false;
       toast('📨 Proposition envoyée au vote !'); etat.onglet = 'voter'; afficher(true);
     } catch (x) { err.textContent = msgErr(x); e.target.disabled = false; }
   };
@@ -420,7 +455,7 @@ async function ecranProf() {
   try { toutes = (await charger(true)).fiches; } catch (x) { if (!etat.pin) return ecranProf(); $('#app').innerHTML = `<p class="vide-msg erreur">${esc(msgErr(x))}</p>`; return; }
   if (etat.code) nav(); else $('#nav').hidden = true;
   const nb = s => toutes.filter(f => f.statut === s).length;
-  const statuts = [['attente', 'En vote'], ['validee', 'Publiées'], ['rejetee', 'Rejetées'], ['masquee', 'Masquées'], ['integree', 'Modifs intégrées']];
+  const statuts = [['attente', 'En vote'], ['validee', 'Publiées'], ['rejetee', 'Rejetées'], ['masquee', 'Masquées'], ['integree', 'Modifs intégrées'], ['retiree', 'Versions écartées']];
   const lien = (avecCode) => location.origin + location.pathname + (avecCode ? '?code=' + encodeURIComponent(etat.codeActuel) : '');
   $('#app').innerHTML = '<div class="etroit">' + entete('Professeur', 'Modération, partage et réglages') +
     `<div class="stats">${statuts.map(([s, t]) => `<div><b>${nb(s)}</b>${t}</div>`).join('')}</div>

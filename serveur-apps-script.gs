@@ -13,7 +13,9 @@ const CATEGORIES_DEFAUT = ['Tronc commun', 'SIN', 'EE', 'ITEC', 'AC', 'Physique-
 const MOTS_DEFAUT = ['con', 'conne', 'connard', 'connasse', 'salope', 'salaud', 'pute', 'putain', 'merde', 'encule', 'enculer',
   'batard', 'nique', 'niquer', 'ntm', 'fdp', 'tg', 'ta gueule', 'pd', 'pede', 'enfoire', 'couille', 'couilles', 'bite', 'chier',
   'abruti', 'debile', 'cul', 'nazi', 'hitler', 'bouffon', 'gogol', 'mongol', 'teubé', 'teube', 'pétasse', 'petasse', 'grognasse', 'branleur'];
-const COLS = ['id', 'type', 'cible', 'terme', 'definition', 'categorie', 'image', 'statut', 'pour', 'contre', 'auteur', 'cree', 'maj'];
+const COLS = ['id', 'type', 'cible', 'terme', 'definition', 'categorie', 'image', 'statut', 'pour', 'contre', 'auteur', 'cree', 'maj', 'groupe'];
+// Raisons qu'un élève peut cocher en votant « contre » (affichées à tous, sans texte libre)
+const RAISONS = { fausse: 'Définition fausse', floue: 'Pas claire', fautes: 'Fautes', incomplete: 'Incomplète', doublon: 'Doublon', image: 'Image inadaptée' };
 
 const P_ = () => PropertiesService.getScriptProperties();
 const sortie_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -72,6 +74,8 @@ function motInterdit_(texte, mots) {
 // ---------- Lecture des feuilles ----------
 function lire_() {
   const ss = classeur_(), f = ss.getSheetByName('Fiches'), v = ss.getSheetByName('Votes');
+  if (f.getRange(1, COLS.length).getValue() !== COLS[COLS.length - 1]) f.getRange(1, 1, 1, COLS.length).setValues([COLS]);
+  if (v.getRange(1, 5).getValue() !== 'raisons') v.getRange(1, 5).setValue('raisons');
   const fl = f.getDataRange().getValues().slice(1).map((r, i) => { const o = { ligne: i + 2 }; COLS.forEach((c, k) => o[c] = r[k]); return o; });
   const vl = v.getDataRange().getValues().slice(1);
   return { ss, f, v, fiches: fl, votes: vl };
@@ -79,7 +83,8 @@ function lire_() {
 const ecrire_ = (f, o) => f.getRange(o.ligne, 1, 1, COLS.length).setValues([COLS.map(c => o[c] == null ? '' : o[c])]);
 const publique_ = o => ({ id: o.id, type: o.type, cible: o.cible, terme: o.terme, definition: o.definition, categorie: o.categorie,
   image: o.image ? 'https://drive.google.com/thumbnail?id=' + o.image + '&sz=w1200' : '', statut: o.statut,
-  pour: +o.pour || 0, contre: +o.contre || 0, cree: String(o.cree), maj: String(o.maj) });
+  pour: +o.pour || 0, contre: +o.contre || 0, cree: String(o.cree), maj: String(o.maj), groupe: String(o.groupe || o.id) });
+const groupe_ = o => String(o.groupe || o.id);
 
 // ---------- Contrôles d'accès ----------
 function verifCode_(code) {
@@ -133,10 +138,14 @@ function liste_(d, prof) {
   const dejaVote = new Set(votes.filter(v => v[1] === moi).map(v => String(v[0])));
   const out = fiches.filter(o => prof || o.statut === 'validee' || o.statut === 'attente').map(o => {
     const p = publique_(o);
-    if (o.statut === 'attente') { p.vote = dejaVote.has(String(o.id)); p.mienne = !!moi && o.auteur === moi; }
+    if (o.statut === 'attente' || prof) {
+      p.vote = dejaVote.has(String(o.id)); p.mienne = !!moi && o.auteur === moi;
+      const r = {}; votes.filter(v => String(v[0]) === String(o.id) && v[4]).forEach(v => String(v[4]).split(',').forEach(k => { if (RAISONS[k]) r[k] = (r[k] || 0) + 1; }));
+      p.raisons = r;
+    }
     return p;
   });
-  return { ok: true, fiches: out, config: cfg_(), regle: { votes: VOTES_NECESSAIRES, pour: POUR_MINI },
+  return { ok: true, fiches: out, config: cfg_(), raisons: RAISONS, regle: { votes: VOTES_NECESSAIRES, pour: POUR_MINI },
     code: prof ? P_().getProperty('CODE_CLASSE') : undefined };
 }
 
@@ -145,7 +154,7 @@ function proposer_(d) {
   if (!moi) return { ok: false, error: 'Appareil non reconnu, recharge la page' };
   const cfg = cfg_();
   const terme = txt_(d.terme, 80), definition = txt_(d.definition, 2000), categorie = txt_(d.categorie, 40);
-  const type = d.cible ? 'modif' : 'nouvelle';
+  let type = d.cible ? 'modif' : 'nouvelle';
   if (terme.length < 2) return { ok: false, error: 'Le terme est trop court' };
   if (definition.length < 10) return { ok: false, error: 'La définition est trop courte (10 caractères au moins)' };
   if (!cfg.categories.includes(categorie)) return { ok: false, error: 'Choisis une catégorie' };
@@ -155,8 +164,17 @@ function proposer_(d) {
   const L = lire_();
   if (L.fiches.filter(o => o.auteur === moi && o.statut === 'attente').length >= 5)
     return { ok: false, error: 'Tu as déjà 5 propositions en attente de vote : attends qu\'elles soient votées.' };
-  let cible = null;
-  if (type === 'modif') {
+  let cible = null, rivale = null;
+  if (d.rivale) {
+    rivale = L.fiches.find(o => String(o.id) === String(d.rivale) && o.statut === 'attente');
+    if (!rivale) return { ok: false, error: 'Le vote de cette proposition est terminé : regarde le lexique.' };
+    if (rivale.auteur === moi) return { ok: false, error: 'C\'est ta proposition : tu ne peux pas lui opposer une version.' };
+    if (L.fiches.filter(o => o.statut === 'attente' && groupe_(o) === groupe_(rivale)).length >= 4)
+      return { ok: false, error: 'Déjà 4 versions en concurrence pour ce terme : vote pour la meilleure.' };
+    type = rivale.type;
+    if (type === 'modif') cible = L.fiches.find(o => String(o.id) === String(rivale.cible) && o.statut === 'validee');
+    if (type === 'modif' && !cible) return { ok: false, error: 'La fiche d\'origine n\'existe plus' };
+  } else if (type === 'modif') {
     cible = L.fiches.find(o => String(o.id) === String(d.cible) && o.statut === 'validee');
     if (!cible) return { ok: false, error: 'La fiche à modifier n\'existe plus' };
   } else if (L.fiches.some(o => (o.statut === 'validee' || o.statut === 'attente') && norme_(o.terme) === norme_(terme))) {
@@ -172,11 +190,12 @@ function proposer_(d) {
     const fic = dossier_().createFile(Utilities.newBlob(octets, m[1], 'lexique-' + Date.now() + '.' + m[1].split('/')[1]));
     fic.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     image = fic.getId();
-  } else if (cible && !d.retirerImage) image = cible.image; // la modification garde l'image actuelle
+  } else if (rivale && !d.retirerImage) image = rivale.image; // la version concurrente reprend l'image de départ
+  else if (cible && !d.retirerImage) image = cible.image; // la modification garde l'image actuelle
 
   const id = Utilities.getUuid().slice(0, 8), t = maintenant_();
   L.f.appendRow(COLS.map(c => ({ id, type, cible: cible ? cible.id : '', terme, definition, categorie, image, statut: 'attente',
-    pour: 0, contre: 0, auteur: moi, cree: t, maj: t })[c]));
+    pour: 0, contre: 0, auteur: moi, cree: t, maj: t, groupe: rivale ? groupe_(rivale) : id })[c]));
   return { ok: true, id };
 }
 
@@ -190,7 +209,8 @@ function voter_(d) {
   if (o.auteur === moi) return { ok: false, error: 'Tu ne peux pas voter pour ta propre proposition' };
   if (L.votes.some(v => String(v[0]) === String(o.id) && v[1] === moi)) return { ok: false, error: 'Tu as déjà voté pour celle-ci' };
 
-  L.v.appendRow([o.id, moi, valeur, maintenant_()]);
+  const raisons = valeur === 'contre' && Array.isArray(d.raisons) ? d.raisons.filter(k => RAISONS[k]).slice(0, 6).join(',') : '';
+  L.v.appendRow([o.id, moi, valeur, maintenant_(), raisons]);
   o[valeur] = (+o[valeur] || 0) + 1;
   o.maj = maintenant_();
   const max = VOTES_NECESSAIRES - POUR_MINI; // au-delà de 1 « contre », 4 « pour » sur 5 ne sont plus possibles
@@ -202,6 +222,9 @@ function voter_(d) {
 
 // Une fiche validée : nouvelle → publiée ; modification → recopiée dans la fiche d'origine
 function publier_(L, o) {
+  L.fiches.filter(x => x.id !== o.id && x.statut === 'attente' && groupe_(x) === groupe_(o)).forEach(x => {
+    x.statut = 'retiree'; x.maj = maintenant_(); ecrire_(L.f, x); supprimerImageSiOrpheline_(L, x);
+  });
   if (o.type !== 'modif') { o.statut = 'validee'; return; }
   const c = L.fiches.find(x => String(x.id) === String(o.cible));
   if (!c) { o.statut = 'validee'; o.type = 'nouvelle'; o.cible = ''; return; }
