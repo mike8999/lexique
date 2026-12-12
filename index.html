@@ -162,7 +162,7 @@ function ecranCode(erreur) {
     try { await charger(); sto.set('lexique-code', c); afficher(); }
     catch (x) { etat.code = ''; $('#err').textContent = msgErr(x); $('#go').disabled = false; }
   };
-  $('#go').onclick = go; $('#code').onkeydown = e => e.key === 'Enter' && go();
+  $('#go').onclick = go; $('#code').onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#versProf').onclick = () => { etat.onglet = 'prof'; afficher(); };
   setTimeout(() => $('#code').focus(), 0);
 }
@@ -353,7 +353,7 @@ async function ecranProf() {
       try { await charger(true); ses.set('lexique-pin', etat.pin); ecranProf(); }
       catch (x) { etat.pin = ''; $('#err').textContent = msgErr(x); $('#go').disabled = false; }
     };
-    $('#go').onclick = go; $('#pin').onkeydown = e => e.key === 'Enter' && go();
+    $('#go').onclick = go; $('#pin').onkeydown = e => { if (e.key === 'Enter') go(); };
     if ($('#retour')) $('#retour').onclick = () => { etat.onglet = 'lexique'; afficher(); };
     return;
   }
